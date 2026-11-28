@@ -24,7 +24,7 @@
     "date-fns": "^4.4.0",
     "framer-motion": "^14.14.0",
     "katex": "^0.19.1",
-    "lucide-react": "^1.77.0",
+    "lucide-react": "^1.80.0",
     "next": "16.4.6",
     "postcss": "^8.5.32",
     "react": "^19.3.1",
