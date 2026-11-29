@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type SetStateAction } from "react";
 import { useUrlFilters } from "@/components/shared/useUrlFilters";
 import { MODALITY_LABELS, MODALITY_ORDER, MODELS, TIER_ORDER, distinctProviders, getModelsByTier, loadModels, type Model } from "@/lib/models-data";
 import { TIER_LABELS } from "../_lib/labels";
-import { selectAvailableModels } from "@/lib/model-availability";
+import { isModelAvailable, selectAvailableModels } from "@/lib/model-availability";
 
 export type SortKey = "name" | "price-in" | "price-out" | "tier" | "context";
 
@@ -57,6 +57,19 @@ function sortModels(models: Model[], sort: SortKey): Model[] {
 		default:
 			return sorted.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
 	}
+}
+
+/**
+ * Default ordering when the visitor has not chosen a sort: available
+ * models first, then unavailable ones, each group A-Z by name. Explicit
+ * sort choices keep their exact previous ordering via sortModels.
+ */
+function sortDefault(models: Model[]): Model[] {
+	const byName = sortModels(models, "name");
+	return [
+		...byName.filter((model) => isModelAvailable(model)),
+		...byName.filter((model) => !isModelAvailable(model)),
+	];
 }
 
 export function formatContextRange(tokens: number): string {
@@ -115,12 +128,14 @@ export function useModelFilters() {
 		urlProvider,
 	);
 	const [sortBy, setSortBy] = useState<SortKey>(SORT_OPTIONS.some((option) => option.value === urlSort) ? urlSort as SortKey : "name");
+	const [sortExplicit, setSortExplicit] = useState<boolean>(() => (typeof params?.get === "function" ? params.get("sort") !== null : false));
 	const [copied, setCopied] = useState(false);
 	const [isLoadingModels, setIsLoadingModels] = useState(true);
 	const [liveModels, setLiveModels] = useState<Model[] | null>(null);
 
 	// Filter controls state
 	const query = params?.toString() ?? "";
+	const rawSortParam = typeof params?.get === "function" ? params.get("sort") : null;
 	const [inputModalities, setInputModalitiesState] = useState<string[]>(() => readList(query, "input"));
 	const [outputModalities, setOutputModalitiesState] = useState<string[]>(() => readList(query, "output"));
 	const [capabilities, setCapabilitiesState] = useState<string[]>(() => readList(query, "cap"));
@@ -132,12 +147,13 @@ export function useModelFilters() {
 		setSelectedTier(urlTier);
 		setSelectedProvider(urlProvider);
 		setSortBy(SORT_OPTIONS.some((option) => option.value === urlSort) ? urlSort as SortKey : "name");
+		setSortExplicit(rawSortParam !== null);
 		setInputModalitiesState(readList(query, "input"));
 		setOutputModalitiesState(readList(query, "output"));
 		setCapabilitiesState(readList(query, "cap"));
 		setContextRangeState(readRange(query, "ctx", 2_000_000));
 		setPriceRangeState(readRange(query, "price", 1000));
-	}, [query, urlSearch, urlTier, urlProvider, urlSort]);
+	}, [query, urlSearch, urlTier, urlProvider, urlSort, rawSortParam]);
 
 	function updateList(key: string, current: string[], update: SetStateAction<string[]>, setState: (next: string[]) => void) {
 		const next = typeof update === "function" ? update(current) : update;
@@ -277,12 +293,13 @@ export function useModelFilters() {
 			});
 		}
 
-		return sortModels(result, sortBy);
+		return sortExplicit ? sortModels(result, sortBy) : sortDefault(result);
 	}, [
 		localSearch,
 		selectedTier,
 		selectedProvider,
 		sortBy,
+		sortExplicit,
 		safeModels,
 		inputModalities,
 		outputModalities,
@@ -377,6 +394,7 @@ export function useModelFilters() {
 
 	const handleSort = (key: SortKey) => {
 		setSortBy(key);
+		setSortExplicit(key !== "name");
 		setParam("sort", key === "name" ? null : key);
 	};
 
