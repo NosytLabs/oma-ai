@@ -16,8 +16,7 @@ For lifecycle changes, start with the [state and recovery map](docs/STATE-MACHIN
 - Scoped, expiring API keys; recorded usage, request IDs, charges and selected
   date-range exports in one account dashboard.
 - Better Auth email magic-link and SIWE wallet login.
-- USDC deposits on Base, authenticated x402 funding, and card checkout when
-  configured. Inference spends prepaid credits.
+- USDC deposits on Base and authenticated x402 funding. Inference spends prepaid credits.
 - Free website chat for eligible OpenBroker/Gonka models, with daily quotas.
   SDK requests are paid. Conversations and drafts stay in the current browser.
 - Bounded retries and configured fallbacks. Responses identify the actual
