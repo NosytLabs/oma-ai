@@ -15,7 +15,7 @@
     "brand:generate": "node scripts/brand-generate.mjs"
   },
   "dependencies": {
-    "@openuidev/react-lang": "1.1.1",
+    "@openuidev/react-lang": "1.2.0",
     "@tanstack/react-query": "^5.108.4",
     "better-auth": "1.7.27",
     "border-beam": "^1.4.1",
