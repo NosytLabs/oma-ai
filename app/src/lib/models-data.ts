@@ -539,9 +539,16 @@ async function fetchRawModelsResponse(): Promise<ApiModelsResponse | null> {
 	if (_rawResponse) return _rawResponse;
 	if (_rawPromise) return _rawPromise;
 
-	_rawPromise = fetch("/api/v1/models")
+	_rawPromise = fetch("/api/v1/models", {
+		signal: AbortSignal.timeout(12_000),
+	})
 		.then(async (res) => {
-			if (!res.ok) return null;
+			if (!res.ok) {
+				// Clear the in-flight promise so a later call retries
+				// instead of reading the cached null forever (same as .catch).
+				_rawPromise = null;
+				return null;
+			}
 			const json: ApiModelsResponse = (await res.json()) as ApiModelsResponse;
 			_rawResponse = json;
 			return json;
