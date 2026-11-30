@@ -1,3 +1,4 @@
+import "../app-pages.css";
 import type { Metadata } from "next";
 import { MotionProvider } from "@/lib/animation/MotionProvider";
 

@@ -1,6 +1,7 @@
 // Auth-gated product surface — render at request time only.
 export const dynamic = "force-dynamic";
 
+import "../app-pages.css";
 import type { Metadata } from "next";
 import { MotionProvider } from "@/lib/animation/MotionProvider";
 

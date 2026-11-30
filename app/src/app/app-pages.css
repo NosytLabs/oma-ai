@@ -1,0 +1,25 @@
+/* ============================================================================
+   OMA · App-surface bundle (chat, dashboard, deposit, settings)
+   ----------------------------------------------------------------------------
+   Second Tailwind entry point, imported only by the app-surface route
+   layouts (chat, dashboard, deposit, settings). globals.css excludes these
+   routes via @source not, so their utilities are generated here instead —
+   public pages stop paying ~47 KB for classes they never use.
+
+   source(none) disables automatic content detection for this entry: the
+   @source directives below are the complete scan set. Design tokens and
+   custom utilities come from the shared styles/theme.css; the hand-written
+   color aliases are imported last so they win over the generated
+   equivalents, exactly as they do inside globals.css today.
+   ========================================================================== */
+
+@import "tailwindcss" source(none);
+@import "../styles/theme.css";
+
+@source "./chat";
+@source "./dashboard";
+@source "./deposit";
+@source "./settings";
+@source "../components/chat";
+
+@import "../styles/utility-aliases.css";
