@@ -1209,6 +1209,18 @@
 	}
 }
 
+/* AnimationPauseGate (components/animation-pause-gate.tsx) toggles these
+   classes so the continuous sweeps stop compositing while off-screen or
+   in a hidden tab: .anim-offscreen on the animated element itself,
+   .anim-tab-hidden on <html>. Play-state only — the reduced-motion rules
+   above still win outright (animation: none makes play-state inert). */
+.anim-tab-hidden .pulse-lines-bg,
+.anim-tab-hidden .skeleton-sweep,
+.pulse-lines-bg.anim-offscreen,
+.skeleton-sweep.anim-offscreen {
+	animation-play-state: paused;
+}
+
 /* ============================================================================
    Ambient effects
    ----------------------------------------------------------------------------
