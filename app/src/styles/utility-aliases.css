@@ -1,0 +1,103 @@
+/* ============================================================================
+   OMA · Hand-written color aliases (shared)
+   ----------------------------------------------------------------------------
+   Single-dash alias utilities (.bg-void, .text-accent, .border-accent/20…)
+   that map the design tokens onto the class names components already use.
+   Imported by globals.css (at the position this block always occupied) and
+   by app-pages.css (last, so the aliases keep winning over the generated
+   equivalents on app-surface routes, as they do today).
+   ========================================================================== */
+
+
+/* ============================================================================
+   Tailwind color aliases (so existing class names keep working)
+   ========================================================================== */
+@layer utilities {
+	.bg-void { background-color: var(--color-void); }
+	.bg-panel { background-color: var(--color-panel); }
+	.bg-surface { background-color: var(--color-surface); }
+	.bg-surface-elevated { background-color: var(--color-surface-elevated); }
+	.bg-accent { background-color: var(--color-accent); }
+	.bg-accent-dim { background-color: var(--color-accent-dim); }
+	.bg-secondary { background-color: var(--color-secondary); }
+	.bg-tertiary { background-color: var(--color-tertiary); }
+	.bg-info\/10 { background-color: color-mix(in srgb, var(--color-info) 10%, transparent); }
+	.bg-warning\/10 { background-color: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+	.bg-warning\/20 { background-color: color-mix(in srgb, var(--color-warning) 20%, transparent); }
+	.bg-warning\/5 { background-color: color-mix(in srgb, var(--color-warning) 5%, transparent); }
+	.bg-error\/10 { background-color: color-mix(in srgb, var(--color-error) 10%, transparent); }
+	.bg-error\/20 { background-color: color-mix(in srgb, var(--color-error) 20%, transparent); }
+	.bg-error\/5 { background-color: color-mix(in srgb, var(--color-error) 5%, transparent); }
+	.bg-red\/10 { background-color: color-mix(in srgb, var(--color-error) 10%, transparent); }
+	.bg-red\/20 { background-color: color-mix(in srgb, var(--color-error) 20%, transparent); }
+	.bg-red\/5 { background-color: color-mix(in srgb, var(--color-error) 5%, transparent); }
+	.bg-pink\/10 { background-color: color-mix(in srgb, var(--color-pink) 10%, transparent); }
+	.bg-pink\/20 { background-color: color-mix(in srgb, var(--color-pink) 20%, transparent); }
+	.bg-accent\/8 { background-color: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+	.bg-secondary\/8 { background-color: color-mix(in srgb, var(--color-secondary) 8%, transparent); }
+	.bg-error-dim { background-color: var(--color-error-dim); }
+	.bg-success { background-color: var(--color-success); }
+	.bg-success\/10 { background-color: color-mix(in srgb, var(--color-success) 10%, transparent); }
+	.bg-success\/20 { background-color: color-mix(in srgb, var(--color-success) 20%, transparent); }
+	.bg-success\/5 { background-color: color-mix(in srgb, var(--color-success) 5%, transparent); }
+	.bg-text-inverse { background-color: var(--color-void); }
+	.bg-blue\/10 { background-color: color-mix(in srgb, var(--color-info) 10%, transparent); }
+	.bg-blue\/20 { background-color: color-mix(in srgb, var(--color-info) 20%, transparent); }
+	.bg-amber\/10 { background-color: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+	.bg-amber\/5 { background-color: color-mix(in srgb, var(--color-warning) 5%, transparent); }
+	.bg-amber { background-color: var(--color-warning); }
+	.bg-amber-500\/10 { background-color: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+	.bg-blue { background-color: var(--color-info); }
+	.bg-red { background-color: var(--color-error); }
+
+	.text-bright { color: var(--color-text-bright); }
+	.text-text { color: var(--color-text); }
+	.text-text-secondary { color: var(--color-text-secondary); }
+	.text-text-muted { color: var(--color-text-muted); }
+	.text-text-tertiary { color: var(--color-text-tertiary); }
+	.text-accent { color: var(--color-accent); }
+	.text-accent-bright { color: var(--color-accent-bright); }
+	.text-secondary { color: var(--color-secondary); }
+	.text-tertiary { color: var(--color-tertiary); }
+	.text-violet { color: var(--color-violet); }
+	.text-info { color: var(--color-info); }
+	.text-warning { color: var(--color-warning); }
+	.text-error { color: var(--color-error); }
+	.text-red { color: var(--color-error); }
+	.text-pink { color: var(--color-pink); }
+	.text-amber { color: var(--color-warning); }
+	/* text-amber-400 removed — unused */
+	.text-blue { color: var(--color-info); }
+	.text-success { color: var(--color-success); }
+	.text-void { color: var(--color-void); }
+	.text-text-inverse { color: var(--color-void); }
+	/* NOTE: never add .text-*-dim utilities — the *-dim tokens are 12%-alpha
+	   backgrounds; as text colors they render at ~1.1:1 contrast. */
+
+	.border-border { border-color: var(--color-border); }
+	.border-border-hi { border-color: var(--color-border-hi); }
+	.border-accent\/30 { border-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+	.border-accent\/40 { border-color: color-mix(in srgb, var(--color-accent) 40%, transparent); }
+	.border-accent\/25 { border-color: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+	.border-accent\/20 { border-color: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+	.border-accent { border-color: var(--color-accent); }
+	.border-info\/30 { border-color: color-mix(in srgb, var(--color-info) 30%, transparent); }
+	.border-warning\/30 { border-color: color-mix(in srgb, var(--color-warning) 30%, transparent); }
+	.border-warning\/20 { border-color: color-mix(in srgb, var(--color-warning) 20%, transparent); }
+	.border-error\/30 { border-color: color-mix(in srgb, var(--color-error) 30%, transparent); }
+	.border-error\/20 { border-color: color-mix(in srgb, var(--color-error) 20%, transparent); }
+	.border-red\/30 { border-color: color-mix(in srgb, var(--color-error) 30%, transparent); }
+	.border-pink\/20 { border-color: color-mix(in srgb, var(--color-pink) 20%, transparent); }
+	.border-amber { border-color: var(--color-warning); }
+	.border-amber\/30 { border-color: color-mix(in srgb, var(--color-warning) 30%, transparent); }
+	.border-amber\/20 { border-color: color-mix(in srgb, var(--color-warning) 20%, transparent); }
+	.border-amber-500\/20 { border-color: color-mix(in srgb, var(--color-warning) 20%, transparent); }
+	.border-blue { border-color: var(--color-info); }
+	.border-blue\/30 { border-color: color-mix(in srgb, var(--color-info) 30%, transparent); }
+	.border-success { border-color: var(--color-success); }
+	.border-success\/30 { border-color: color-mix(in srgb, var(--color-success) 30%, transparent); }
+	.border-success\/20 { border-color: color-mix(in srgb, var(--color-success) 20%, transparent); }
+	.border-pink { border-color: var(--color-pink); }
+
+	.ring-accent { --tw-ring-color: var(--color-accent); }
+}
