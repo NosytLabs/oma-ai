@@ -46,13 +46,8 @@ The conversion is:
 1 credit = US$0.01 = 1 US cent
 ```
 
-The current card credit packs are:
-
-| Pack | Price | Credits |
-|---|---:|---:|
-| Hobby | $10 | 1,000 |
-| Builder | $50 | 5,000 |
-| Scale | $250 | 25,000 |
+Credits are funded with USDC on Base or x402 payments; there are no card
+credit packs (the Polar pack rail was removed on 2026-11-24).
 
 The Postgres credit ledger is the authoritative record of deposits, remaining balance, and usage. Model prices are quoted in US dollars per 1 million input or output tokens. OMA converts the request cost to credits when recording the charge.
 
@@ -89,33 +84,19 @@ Website chat has a separate free daily allowance for eligible models. API-key re
 
 ## Funding rails
 
-### Card checkout
+### Card checkout (removed)
 
-Polar is the merchant of record for card checkout. Card details are entered on Polar-hosted checkout and do not pass through OMA. A successful paid order triggers a signed Polar webhook, and OMA credits the purchased pack to the internal ledger.
+Card checkout via Polar was removed on 2026-11-24. The checkout endpoint
+(`POST /api/v1/checkout`), the Polar webhook routes, and the Polar SDK
+integration no longer exist in the codebase, and no `POLAR_*` configuration
+is read at runtime. Funding is USDC on Base and x402 only (below).
 
-Webhook verification uses the versioned Polar SDK, including legacy UTF-8 and
-Standard Webhooks signing keys, multiple signatures, and timestamp validation.
-An atomic delivery claim and durable per-order credit ledger run in the same
-Postgres transaction. Order IDs serialize distinct deliveries, so a paid order
-grants once. Cumulative partial refunds reverse only the increased refunded
-share, capped at the original grant. Refunds retain a negative internal balance
-when credit has already been spent or reserved; subsequent funding and returned
-holds offset that debt. Public balances expose zero spendable credits plus
-`debtCents` until the shortfall is repaid. Subscription/trial lifecycle events
-do not grant credits. Failed transactions leave the delivery retryable.
-
-Retain synthetic `order.credit-ledger.v1` rows in `polar_webhook_events` as
-financial records. Pre-ledger processed orders, changed order identity and
-nonzero applied customer balances require reconciliation; do not retry them
-by granting a new pack manually. See `server/src/lib/polar-order-credit.ts`.
-
-Card checkout is available only when the Polar configuration is complete and the card rail is enabled. If it is unavailable, `POST /api/v1/checkout` returns an error and the deposit UI reports the live rail status.
-
-For callbacks through the website, configure Polar with `https://www.oma-ai.com/api/webhook/polar` (or `/api/webhooks/polar`). The proxy preserves the signed body and signature headers. Direct backend callbacks can use `/api/webhook/polar` or `/webhooks/polar`. An unsigned callback must return 401, not 404; no customer session or browser Origin header is required.
-
-| Endpoint | Auth | Purpose |
-|---|---|---|
-| `POST /api/v1/checkout` | Session cookie | Create a Polar checkout session for a credit pack; the card rail for real revenue. Callbacks arrive at `POST /webhooks/polar`. |
+Historical Polar orders remain accounted for: retain synthetic
+`order.credit-ledger.v1` rows in `polar_webhook_events` as financial
+records. Pre-ledger processed orders, changed order identity and nonzero
+applied customer balances require reconciliation; do not retry them by
+granting a new pack manually. Legacy refund behaviour is covered in
+`settlement-runbook.md`.
 
 ### USDC on Base
 
@@ -127,7 +108,8 @@ the customer's private key. The website connects installed browser wallets;
 QR/mobile relay connections are not offered. The provider loads on an explicit
 connection action, uses `/api/rpc/base` for Base RPC, and forwards account and
 disconnect events.
-Magic-link users can sign in without a wallet and use card checkout when enabled.
+Magic-link users can sign in without a wallet; funding an account requires
+a wallet for the USDC deposit rail or an x402-capable client.
 
 Direct deposits first request `/api/v1/deposit/usdc/challenge` for the account
 and sending wallet, then broadcast a USDC transfer and sign ownership proof bound
@@ -376,17 +358,9 @@ For live x402 settlement:
 
 ### Polar card rail
 
-Card checkout remains disabled when the Polar configuration is absent. To enable it, configure all of the following:
-
-- `POLAR_ACCESS_TOKEN`
-- `POLAR_WEBHOOK_SECRET`
-- `POLAR_ORGANIZATION_ID`
-- `POLAR_SERVER=production`
-- `POLAR_HOBBY_PRODUCT_ID`
-- `POLAR_BUILDER_PRODUCT_ID`
-- `POLAR_SCALE_PRODUCT_ID`
-
-The three product IDs must point to the one-time Hobby, Builder, and Scale credit packs. Do not attach Polar metered prices or expect Polar meters to maintain the spendable credit balance.
+Removed on 2026-11-24 (see "Card checkout (removed)" above). No `POLAR_*`
+environment variables are read at runtime; the commented block in
+`server/.env.example` is retained only as a historical record.
 
 ### Optional service configuration
 

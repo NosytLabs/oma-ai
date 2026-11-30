@@ -333,8 +333,8 @@ dig +short api.oma-ai.com A
 
 - [`PLATFORM.md`](PLATFORM.md) — platform behaviour, billing, required operator
   environment variables.
-- [`settlement-runbook.md`](settlement-runbook.md) — Polar/x402 operational
-  notes.
+- [`settlement-runbook.md`](settlement-runbook.md) — x402 operational notes,
+  plus legacy Polar order accounting for retained records.
 
 ## Security disclosure (RFC 9116)
 
