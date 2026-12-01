@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowLeft, Home, Search } from "lucide-react";
 import Link from "next/link";
 import { NotFoundLogger } from "./_components/NotFoundLogger";
@@ -6,6 +7,10 @@ import { OmaLogo } from "@/components/ui/oma-logo";
 // Next 15 still tries to statically prerender `/_not-found` even though
 // not-found.tsx is a server component — the synthetic shell wraps client
 // islands and crashes with `useState` null. Opt out.
+
+export const metadata: Metadata = {
+	title: { absolute: "Page not found — OMA" },
+};
 
 /**
  * NotFound — branded 404 page.
