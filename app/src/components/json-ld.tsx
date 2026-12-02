@@ -178,11 +178,15 @@ export function TechArticleJsonLd({
 	description,
 	url,
 	image = `${SITE_URL}/og-image.png`,
+	datePublished,
+	dateModified,
 }: {
 	headline: string;
 	description: string;
 	url: string;
 	image?: string;
+	datePublished?: string;
+	dateModified?: string;
 }) {
 	const data = {
 		"@context": "https://schema.org",
@@ -191,6 +195,8 @@ export function TechArticleJsonLd({
 		description,
 		url,
 		image,
+		...(datePublished ? { datePublished } : {}),
+		...(dateModified ? { dateModified } : {}),
 		author: { "@id": `${SITE_URL}/#organization` },
 		publisher: { "@id": `${SITE_URL}/#organization` },
 		mainEntityOfPage: url,
