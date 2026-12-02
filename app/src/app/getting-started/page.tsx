@@ -65,7 +65,7 @@ const STEPS = [
 		title: "Add prepaid credits",
 		body: (
 			<>
-				Go to <Link href="/deposit" className="text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent">Buy credits</Link> to see the available funding methods and deposit limits. Use USDC on Base or card checkout when available. Credits never expire while your account is active; how far they go depends on the model and the length of each request and response.
+				Go to <Link href="/deposit" className="text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent">Buy credits</Link> to see the available funding methods and deposit limits. Use USDC on Base. Credits never expire while your account is active; how far they go depends on the model and the length of each request and response.
 				<br /><br />
 				<strong>Agent funding:</strong> If you are writing software agents, you can use our <Link href="/docs#x402" className="text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent">x402 settlement flow</Link> to verify and settle USDC into credits, then spend with an API key.
 			</>

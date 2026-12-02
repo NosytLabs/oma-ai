@@ -187,7 +187,7 @@ const FAQ_GROUPS: { heading: string; items: { q: string; a: string }[] }[] = [
 			},
 			{
 				q: "I got a 402 error — what now?",
-				a: "A 402 means payment is required — usually your credit balance is empty. Top up at /deposit (USDC or card when enabled), or use the x402 verify/settle flow to credit your balance, then retry with an API key (docs: /docs#x402).",
+				a: "A 402 means payment is required — usually your credit balance is empty. Top up at /deposit (USDC), or use the x402 verify/settle flow to credit your balance, then retry with an API key (docs: /docs#x402).",
 			},
 			{
 				q: "How do I troubleshoot x402 errors?",
