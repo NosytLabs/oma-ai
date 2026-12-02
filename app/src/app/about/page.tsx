@@ -31,7 +31,7 @@ const PILLARS = [
 	{
 		icon: Wallet,
 		title: "Crypto-native billing",
-		body: "Deposit USDC on Base, or settle via x402 to credit a balance, then spend with an API key. Card checkout is optional when Polar is enabled.",
+		body: "Deposit USDC on Base, or settle via x402 to credit a balance, then spend with an API key.",
 	},
 	{
 		icon: Shield,
@@ -135,8 +135,7 @@ export default function AboutPage() {
 							fallback where one is available.
 						</p>
 						<p>
-							You pay from a prepaid credit balance. Top up with a card when
-							Polar checkout is enabled, deposit USDC directly on Base to the
+							You pay from a prepaid credit balance. Deposit USDC directly on Base to the
 							deposit address, or fund the balance via x402 (EIP-3009). An agent
 							signs a payment authorization, OMA verifies and broadcasts the transfer,
 							then settlement credits the account for API-key spending. There are
