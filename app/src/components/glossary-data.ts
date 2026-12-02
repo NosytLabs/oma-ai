@@ -71,7 +71,7 @@ export const TERMS: GlossaryTerm[] = [
 	},
 	{
 		term: "Credits",
-		def: "OMA's prepaid balance, denominated in credits. Deposit USDC (or use card checkout when Polar is enabled); paid requests reserve a maximum budget, then settle verified usage and return unused credit. Uncertain outcomes can retain a hold for review.",
+		def: "OMA's prepaid balance, denominated in credits. Deposit USDC; paid requests reserve a maximum budget, then settle verified usage and return unused credit. Uncertain outcomes can retain a hold for review.",
 	},
 	{
 		term: "USDC",
