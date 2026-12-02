@@ -100,7 +100,7 @@ const FAQ_GROUPS: { heading: string; items: { q: string; a: string }[] }[] = [
 			},
 			{
 				q: "What is a wallet (SIWE) and do I need one?",
-				a: "SIWE (Sign-In With Ethereum) lets you sign in with a crypto wallet instead of an email. You do NOT need a wallet for email sign-in or card checkout when it is enabled. A wallet is needed for direct USDC deposits and the advanced x402 settlement flow.",
+				a: "SIWE (Sign-In With Ethereum) lets you sign in with a crypto wallet instead of an email. You do NOT need a wallet for email sign-in. A wallet is needed for direct USDC deposits and the advanced x402 settlement flow.",
 			},
 			{
 				q: "Is my data private?",
@@ -113,7 +113,7 @@ const FAQ_GROUPS: { heading: string; items: { q: string; a: string }[] }[] = [
 		items: [
 			{
 				q: "How do I pay?",
-				a: "Deposit USDC on Base, then spend credits per request. Agents can also fund via x402 verify/settle, which credits the same balance before API spend. Card checkout through Polar is available only when it is enabled, and the credits page shows its live status. Credits never expire while your account is active.",
+				a: "Deposit USDC on Base, then spend credits per request. Agents can also fund via x402 verify/settle, which credits the same balance before API spend. Credits never expire while your account is active.",
 			},
 			{
 				q: "What is USDC? What is Base?",
