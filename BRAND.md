@@ -52,7 +52,7 @@ These paths are relative to `app/public/` and are public URL contracts.
 | Lockups | `logos/oma-logo.svg`, `logos/oma-wordmark.svg`, `logos/oma-wordmark.png`; the wordmark SVG is a stable alias of the logo SVG |
 | Brand cards | `logos/oma-brand-card.svg`, `logos/oma-brand-card.png` |
 | Open Graph card | `og-image.png` at 1280×720, carrying the current slogan |
-| Provider/payment marks | `logos/providers/`, `payment-methods/`; maintained separately from the OMA generator |
+| Provider/payment marks | `logos/providers/`; maintained separately from the OMA generator |
 | Notices | `licenses/third-party-notices.txt`, `.well-known/security.txt`; retain their published paths |
 
 Run `pnpm --filter app brand:generate` after changing shared geometry. It
