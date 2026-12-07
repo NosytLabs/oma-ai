@@ -4,8 +4,10 @@ import { CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 import { FREE_DEFAULT_CHAT_MODEL } from "@/lib/model-utils";
 
 // The page's entire purpose is to report gateway health *right now*. It reads
-// /health, /ready and /v1/models with `cache: "no-store"` and a hard 2.5s abort per
-// request, so it is inherently per-request — but Next still prerendered the
+// /health, /ready and /v1/models with `cache: "no-store"` and a hard abort per
+// request (2.5s for liveness; a longer budget for the readiness and catalog
+// probes — see DEPENDENCY_PROBE_TIMEOUT_MS below), so it is inherently
+// per-request — but Next still prerendered the
 // route as fully static without this export.
 //
 // Verified against a real `pnpm build`: the emitted
@@ -60,6 +62,14 @@ type ServiceState = {
 	detail: string;
 };
 
+// The readiness and catalog probes pay the gateway's serverless cold start:
+// a cold /ready (function boot + database compute wake) was measured at
+// ~4.6s against ~0.6s warm, so the liveness probe's 2.5s abort misreported a
+// healthy gateway as degraded whenever the function had scaled to zero.
+// These two probes get a budget that covers a cold wake; liveness keeps the
+// snappy 2.5s default because it must never be the slow row on this page.
+const DEPENDENCY_PROBE_TIMEOUT_MS = 8000;
+
 async function fetchJson(url: string, acceptUnavailable = false, ms = 2500): Promise<Record<string, unknown> | null> {
 	// A backend pointing at localhost is never reachable from a serverless
 	// host (there is no local API process), and waiting on it can blow the
@@ -95,8 +105,8 @@ export default async function StatusPage() {
 	const apiBase = DEFAULT_API_URL;
 	const [backendJson, modelsJson, readinessJson] = await Promise.all([
 		fetchJson(`${apiBase}/health`),
-		fetchJson(`${apiBase}/v1/models`),
-		fetchJson(`${apiBase}/ready`, true),
+		fetchJson(`${apiBase}/v1/models`, false, DEPENDENCY_PROBE_TIMEOUT_MS),
+		fetchJson(`${apiBase}/ready`, true, DEPENDENCY_PROBE_TIMEOUT_MS),
 	]);
 	const apiVersion =
 		typeof backendJson?.version === "string" ? backendJson.version : null;
