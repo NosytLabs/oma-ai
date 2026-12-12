@@ -52,7 +52,7 @@ export function GET() {
 				endpoint: `${apiUrl}/v1/chat/completions`,
 				examples: [
 					{
-						input: { model: "minimax-m2-7", messages: [{ role: "user", content: "Say hi in one short sentence." }], max_tokens: 32 },
+						input: { model: "deepseek-v4-flash-0731-openbroker", messages: [{ role: "user", content: "Say hi in one short sentence." }], max_tokens: 32 },
 						output: { choices: [{ message: { role: "assistant", content: "Hello from OMA." } }] },
 					},
 				],

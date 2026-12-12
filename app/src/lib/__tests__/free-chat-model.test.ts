@@ -10,7 +10,7 @@ import { MODELS } from "@/lib/models-data";
 
 describe("isFreeChatModel (guest website chat)", () => {
 	it("defaults free chat to an allowlisted catalog id", () => {
-		expect(FREE_DEFAULT_CHAT_MODEL).toBe("minimax-m2-7");
+		expect(FREE_DEFAULT_CHAT_MODEL).toBe("deepseek-v4-flash-0731-openbroker");
 		expect(FREE_CHAT_MODEL_IDS.has(FREE_DEFAULT_CHAT_MODEL)).toBe(true);
 		const catalogIds = new Set(MODELS.map(model => model.id));
 		for (const id of FREE_CHAT_MODEL_IDS) expect(catalogIds.has(id)).toBe(true);
