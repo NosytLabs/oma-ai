@@ -21,10 +21,10 @@ export const FREE_CHAT_MODEL_IDS = new Set<string>([
 ]);
 
 /**
- * Default free website-chat model. Backed by OMA-AI's Gonka.AI upstream
- * (MiniMax M2.7). October 10 browser and direct upstream checks found
- * repeated output on GLM and DeepSeek; both routes are temporarily paused.
- * MiniMax completed the authenticated browser probe cleanly.
+ * Default free website-chat model. DeepSeek V4 Flash via OpenBroker
+ * completed a direct upstream probe cleanly (2026-12-11); the Oct 10
+ * pause on GLM and DeepSeek was lifted the same day after both peers
+ * returned clean completions. MiniMax stays in the free set as a pick.
  */
 export const FREE_DEFAULT_CHAT_MODEL = "deepseek-v4-flash-0731-openbroker";
 

@@ -6,14 +6,17 @@ vi.mock("../../lib/logger.js", () => ({ logger: { info: vi.fn() } }));
 import { getModelById, providerAvailable } from "../models.js";
 import { buildFallbackChain } from "../fallback.js";
 
-describe("paused upstream models", () => {
-	it("marks degraded Gonka DeepSeek unavailable while keeping healthy peers available", () => {
-		expect(providerAvailable(getModelById("deepseek-v4-flash-0731-openbroker")!)).toBe(false);
-		expect(providerAvailable(getModelById("minimax-m2-7")!)).toBe(true);
+describe("free Gonka peers", () => {
+	it("every free peer is available after the Oct 10 pause was lifted (2026-12-11)", () => {
+		for (const id of ["deepseek-v4-flash-0731-openbroker", "zai-org-glm-5-3", "minimax-m2-7"]) {
+			expect(providerAvailable(getModelById(id)!), `${id} should be available`).toBe(true);
+		}
 	});
-	it("does not use a paused model as a paid or free fallback", () => {
-		for (const freeOnly of [false, true]) {
-			expect(buildFallbackChain("minimax-m2-7", [], freeOnly)).not.toContain("deepseek-v4-flash-0731-openbroker");
+	it("chains free peers so a degraded one never empties failover", () => {
+		for (const primary of ["deepseek-v4-flash-0731-openbroker", "zai-org-glm-5-3", "minimax-m2-7"]) {
+			const chain = buildFallbackChain(primary, [], true);
+			expect(chain[0]).toBe(primary);
+			expect(chain.length).toBeGreaterThan(1);
 		}
 	});
 });

@@ -67,10 +67,10 @@ describe("upstream tool round trip", () => {
 		expect(JSON.parse(request.body as string).messages).toEqual(messages);
 	});
 
-	it("rejects a paused primary before sending any provider request", async () => {
+	it("rejects an unknown model before sending any provider request", async () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
-		await expect(routeRequestWithFallback({ modelId: "deepseek-v4-flash-0731-openbroker", messages: [{ role: "user", content: "Hello" }], stream: false, userId: "test-user", requestId: "test-paused" })).rejects.toMatchObject({ status: 503 });
+		await expect(routeRequestWithFallback({ modelId: "not-a-real-model", messages: [{ role: "user", content: "Hello" }], stream: false, userId: "test-user", requestId: "test-unknown" })).rejects.toMatchObject({ status: 502 });
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 

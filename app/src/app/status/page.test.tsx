@@ -18,8 +18,8 @@ function mockGateway(ready: boolean, defaultModelAvailable = true) {
 			checks: { database: { ok: true }, redis: { ok: ready } },
 		}, { status: ready ? 200 : 503 });
 		return Response.json({ data: [
-			{ id: "minimax-m2-7", provider: "oma-ai", available: defaultModelAvailable },
-			{ id: "deepseek-v4-flash-0731-openbroker", provider: "oma-ai", available: true },
+			{ id: "minimax-m2-7", provider: "oma-ai", available: true },
+			{ id: "deepseek-v4-flash-0731-openbroker", provider: "oma-ai", available: defaultModelAvailable },
 		] });
 	}));
 }

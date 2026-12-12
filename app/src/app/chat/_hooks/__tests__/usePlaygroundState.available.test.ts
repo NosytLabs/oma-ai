@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 const { usePlaygroundState } = await import("../usePlaygroundState");
 const { FREE_DEFAULT_CHAT_MODEL } = await import("@/lib/model-utils");
 
-const AVAILABLE = ["zai-org-glm-5-3", "minimax-m2-7"];
+const AVAILABLE = ["zai-org-glm-5-3", "minimax-m2-7", FREE_DEFAULT_CHAT_MODEL];
 
 beforeEach(() => {
 	localStorage.clear();

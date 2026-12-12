@@ -69,13 +69,13 @@ describe("FALLBACK_MAP (inference router)", () => {
 
 describe("buildFallbackChain", () => {
 	it.each<[string, string[]]>([
-		["minimax-m2-7", ["minimax-m2-7"]],
-		["zai-org-glm-5-3", ["zai-org-glm-5-3", "minimax-m2-7"]],
+		["minimax-m2-7", ["minimax-m2-7", "zai-org-glm-5-3", "deepseek-v4-flash-0731-openbroker"]],
+		["zai-org-glm-5-3", ["zai-org-glm-5-3", "minimax-m2-7", "deepseek-v4-flash-0731-openbroker"]],
 		[
 			"deepseek-v4-flash-0731-openbroker",
-			["deepseek-v4-flash-0731-openbroker", "minimax-m2-7"],
+			["deepseek-v4-flash-0731-openbroker", "zai-org-glm-5-3", "minimax-m2-7"],
 		],
-	])("keeps %s free and skips unhealthy automatic peers even with stale client hints", (primary, expected) => {
+	])("keeps %s free and chains the healthy free peers even with stale client hints", (primary, expected) => {
 		const chain = buildFallbackChain(primary, [
 			"deepseek-v4-flash-0731-openbroker",
 			"llama-3.3-70b",
@@ -86,8 +86,6 @@ describe("buildFallbackChain", () => {
 		], true);
 		expect(chain).toEqual(expected);
 		expect(chain.slice(1)).not.toContain(primary);
-		expect(chain.slice(1)).not.toContain("deepseek-v4-flash-0731-openbroker");
-		expect(chain.slice(1)).not.toContain("zai-org-glm-5-3");
 		for (const id of chain) {
 			expect(isFreeWebsiteModel(id)).toBe(true);
 			expect(getModelById(id)?.upstream).toBe("openbroker");
@@ -96,7 +94,7 @@ describe("buildFallbackChain", () => {
 
 	it("provides the preferred free peer when a client sends no fallback hints", () => {
 		expect(buildFallbackChain("minimax-m2-7", [], true)).toEqual([
-			"minimax-m2-7",
+			"minimax-m2-7", "zai-org-glm-5-3", "deepseek-v4-flash-0731-openbroker",
 		]);
 		expect(buildFallbackChain("zai-org-glm-5-3", [], true)).toEqual([
 			"zai-org-glm-5-3", "minimax-m2-7",
