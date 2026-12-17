@@ -54,6 +54,15 @@ const nextConfig: NextConfig = {
 
 	serverExternalPackages: [],
 
+	experimental: {
+		// Rewrite barrel imports to direct module imports so webpack parses
+		// (and ships) only the framer-motion modules actually used; all app
+		// imports go through src/lib/framer-motion-client.tsx. recharts,
+		// lucide-react and date-fns are already in Next.js's default
+		// optimizePackageImports list, so they are not repeated here.
+		optimizePackageImports: ["framer-motion"],
+	},
+
 	webpack: (config) => {
 		config.resolve.extensionAlias = {
 			...(config.resolve.extensionAlias || {}),
