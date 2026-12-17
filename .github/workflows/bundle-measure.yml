@@ -1,0 +1,163 @@
+name: Bundle measure (temporary)
+
+# Temporary measurement harness for the optimizePackageImports PR: builds the
+# PR head and the PR base in the same runner and posts chunk sizes as a PR
+# comment (Actions logs are not readable through our tooling). Head builds
+# first so cache warm-up favours the base, not the change. This file is
+# removed from the PR before merge if the change ships.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: bundle-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Checkout PR head (full history for base)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Install dependencies (lockfile identical on both sides)
+        run: pnpm install --frozen-lockfile
+
+      - name: Write measurement script outside the worktree
+        run: |
+          cat > "$RUNNER_TEMP/measure.py" <<'PYEOF'
+          import gzip, json, os, sys
+          label, seconds, out = sys.argv[1], float(sys.argv[2]), sys.argv[3]
+          root = os.path.join("app", ".next")
+          static = os.path.join(root, "static")
+          files = {}
+          for dirpath, _, names in os.walk(static):
+              for name in names:
+                  path = os.path.join(dirpath, name)
+                  rel = os.path.relpath(path, root)
+                  with open(path, "rb") as fh:
+                      data = fh.read()
+                  files[rel] = {"raw": len(data), "gzip": len(gzip.compress(data, 9))}
+          js = {k: v for k, v in files.items() if k.endswith(".js")}
+          css = {k: v for k, v in files.items() if k.endswith(".css")}
+          routes = {}
+          manifest_path = os.path.join(root, "app-build-manifest.json")
+          if os.path.exists(manifest_path):
+              manifest = json.load(open(manifest_path))
+              for route, assets in manifest.get("pages", {}).items():
+                  seen = [a for a in dict.fromkeys(assets) if a.endswith(".js")]
+                  routes[route] = {
+                      "js_raw": sum(files.get(a, {}).get("raw", 0) for a in seen),
+                      "js_gzip": sum(files.get(a, {}).get("gzip", 0) for a in seen),
+                      "chunks": len(seen),
+                  }
+          result = {
+              "label": label,
+              "build_seconds": seconds,
+              "js_chunks": len(js),
+              "js_raw": sum(v["raw"] for v in js.values()),
+              "js_gzip": sum(v["gzip"] for v in js.values()),
+              "css_raw": sum(v["raw"] for v in css.values()),
+              "largest_js": sorted(
+                  ({"file": k, **v} for k, v in js.items()),
+                  key=lambda x: -x["raw"],
+              )[:12],
+              "routes": routes,
+          }
+          json.dump(result, open(out, "w"), indent=1)
+          print(label, json.dumps({k: result[k] for k in
+                ("build_seconds", "js_chunks", "js_raw", "js_gzip", "css_raw")}))
+          PYEOF
+          cat > "$RUNNER_TEMP/report.py" <<'PYEOF'
+          import json, os
+          base = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "base.json")))
+          head = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "head.json")))
+          def row(name, b, h, unit="B"):
+              delta = h - b
+              pct = (delta / b * 100) if b else 0.0
+              return f"| {name} | {b:,} {unit} | {h:,} {unit} | {delta:+,} {unit} ({pct:+.2f}%) |"
+          lines = [
+              "## Bundle measurement (same runner, head built first)",
+              "",
+              f"Base `{os.environ['BASE_SHA'][:7]}` vs head `{os.environ['HEAD_SHA'][:7]}`. "
+              "Static totals cover every JS chunk emitted under `app/.next/static` "
+              "(all routes, incl. lazy dashboard/recharts chunks); route rows sum the "
+              "JS listed for that route in `app-build-manifest.json`.",
+              "",
+              "| Metric | Base | Head | Delta |",
+              "|---|---:|---:|---:|",
+              row("Total static JS (raw)", base["js_raw"], head["js_raw"]),
+              row("Total static JS (gzip-9)", base["js_gzip"], head["js_gzip"]),
+              row("JS chunk count", base["js_chunks"], head["js_chunks"], ""),
+              row("Total static CSS (raw)", base["css_raw"], head["css_raw"]),
+              row("App build time", round(base["build_seconds"]), round(head["build_seconds"]), "s"),
+          ]
+          for route in ["/page", "/models/page", "/pricing/page", "/docs/page",
+                        "/login/page", "/dashboard/page", "/chat/page"]:
+              b, h = base["routes"].get(route), head["routes"].get(route)
+              if b and h:
+                  lines.append(row(f"Route JS raw `{route}` ({b['chunks']}→{h['chunks']} chunks)",
+                                   b["js_raw"], h["js_raw"]))
+                  lines.append(row(f"Route JS gzip `{route}`", b["js_gzip"], h["js_gzip"]))
+          for label, data in (("Base", base), ("Head", head)):
+              lines += ["", f"### Largest JS chunks — {label}", ""]
+              lines += [f"- {c['raw']:,} B raw / {c['gzip']:,} B gzip — `{c['file']}`"
+                        for c in data["largest_js"]]
+          open(os.path.join(os.environ["RUNNER_TEMP"], "report.md"), "w").write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PYEOF
+
+      - name: Build head, then base, and measure both
+        run: |
+          set -euo pipefail
+          measure() {
+            label="$1"; sha="$2"
+            git checkout --force "$sha"
+            rm -rf app/.next
+            start=$(date +%s)
+            if ! pnpm --filter app run build > "$RUNNER_TEMP/build-$label.log" 2>&1; then
+              tail -n 120 "$RUNNER_TEMP/build-$label.log"
+              exit 1
+            fi
+            end=$(date +%s)
+            tail -n 40 "$RUNNER_TEMP/build-$label.log"
+            python3 "$RUNNER_TEMP/measure.py" "$label" "$((end - start))" "$RUNNER_TEMP/$label.json"
+          }
+          measure head "$HEAD_SHA"
+          measure base "$BASE_SHA"
+
+      - name: Post comparison as PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$RUNNER_TEMP/report.py" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body-file "$RUNNER_TEMP/report.md"
