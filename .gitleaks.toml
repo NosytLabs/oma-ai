@@ -16,6 +16,20 @@ paths = [
   '''app/src/.*\.test\.ts$''',
   '''app/src/.*\.test\.tsx$''',
   '''app/src/.*\.spec\.ts$''',
+  # Historical deleted files (no longer in HEAD); findings are placeholders/examples.
+  '''^\.env\.example$''',
+  '''^app/siwe-test\.cjs$''',
+  '''^server/test-key\.js$''',
+  '''^render\.yaml$''',
+  '''^docker-compose\.prod\.yml$''',
+  '''^deploy/deployment-guide\.md$''',
+  '''^app/public/llms-full\.txt$''',
+  '''^app/src/components/models/ModelDetailModal\.tsx$''',
+  '''^app/src/components/landing/ForDevelopers\.tsx$''',
+  '''^app/src/components/landing/Hero\.tsx$''',
+  '''^app/src/app/use-cases/ai-agents/page\.tsx$''',
+  '''^app/src/app/use-cases/apps/page\.tsx$''',
+  '''^app/src/app/use-cases/chatbots/page\.tsx$''',
 ]
 regexes = [
   '''oma_sk_your_key_here''',
