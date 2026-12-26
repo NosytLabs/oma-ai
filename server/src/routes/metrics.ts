@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { OmaEnv } from "../types.js";
 import type { Context } from "hono";
+import { routePath } from "hono/route";
 import { sessionOrBearerAuth, requireAdmin } from "../auth/middleware.js";
 
 export const metricsRoutes = new Hono<OmaEnv>();
@@ -15,7 +16,7 @@ const histograms: Record<string, number[]> = {};
 const MAX_SAMPLES_PER_ROUTE = 500;
 
 function record(c: Context<OmaEnv>, durationMs: number, threw: boolean): void {
-		const key = `${c.req.method} ${c.req.routePath ?? c.req.path}`;
+		const key = `${c.req.method} ${routePath(c) || c.req.path}`;
 		counters[key] = (counters[key] ?? 0) + 1;
 		const status = c.res?.status ?? 0;
 		if (threw || status >= 400) {

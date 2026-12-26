@@ -34,7 +34,7 @@ async function makeApp(withModelLimiter = false, withKey = false) {
 		app.use("/website/chat/completions", modelRateLimit());
 	}
 	app.use("/website/chat/completions", dailyUsageLimit());
-	app.post("/website/chat/completions", async (c) => c.json({ ok: true, model: (await c.req.json()).model }));
+	app.post("/website/chat/completions", async (c) => c.json({ ok: true, model: (await c.req.json<{ model?: string }>()).model }));
 	return app;
 }
 
