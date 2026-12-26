@@ -13,7 +13,7 @@ export function inferenceIdempotency(): MiddlewareHandler<OmaEnv> {
 	return async (c, next) => {
 		const userId = c.get("userId");
 		if (!userId) { await next(); return; }
-		const body = await c.req.json().catch(() => null);
+		const body = await c.req.json<{ idempotency_key?: string }>().catch(() => null);
 		const rawKey = c.req.header("Idempotency-Key")?.trim() || body?.idempotency_key;
 		if (rawKey === undefined || rawKey === null || rawKey === "") { await next(); return; }
 		if (typeof rawKey !== "string" || !rawKey.trim() || Buffer.byteLength(rawKey.trim(), "utf8") > 512) {
