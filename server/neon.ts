@@ -106,23 +106,29 @@ export default defineConfig({
 		},
 	},
 	triggers: {
-		// Deposit recovery, every 15 minutes (was every minute; the per-minute
-		// schedule kept Neon compute awake 24/7 and burned the free CU-hour allowance).
+		// Deposit recovery, hourly (was every minute, then every 15 minutes).
+		// Each run wakes the 0.25 CU compute and the free plan's fixed 5-minute
+		// scale-to-zero delay keeps it awake ~5.4 min, so a */15 schedule alone
+		// burned ~2.2 of the 100 free CU-hours/day. Hourly cuts that to ~0.55.
+		// This is a backstop for already-recorded deposits, not the primary
+		// credit path, so an hourly cadence only delays recovery of a deposit
+		// whose primary flow already missed.
 		// Invokes POST /internal/recover-deposits, which persists the block cursor
 		// in Postgres so each run is stateless and resumes from the last checkpoint.
 		"oma-deposit-recovery": {
 			type: "schedule",
 			function: "omaapi",
-			cron: "*/15 * * * *",
+			cron: "0 * * * *",
 			functionPath: "/internal/recover-deposits",
 		},
 		// Replays settlements that were accepted on-chain but failed to
-		// persist. Every 15 minutes: the queue is normally empty, and each entry
-		// backs off exponentially on repeated failure, so this is cheap.
+		// persist. Hourly, same minute as deposit recovery so both share one
+		// compute wake: the queue is normally empty, entries persist until
+		// drained, and each entry backs off exponentially on repeated failure.
 		"oma-settlement-dlq": {
 			type: "schedule",
 			function: "omaapi",
-			cron: "*/15 * * * *",
+			cron: "0 * * * *",
 			functionPath: "/internal/drain-settlement-dlq",
 		},
 	},
