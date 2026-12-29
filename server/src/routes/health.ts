@@ -9,8 +9,9 @@ export const healthRoutes = new Hono<OmaEnv>();
 
 // Cache the database probe so frequent /ready polling (e.g. an open
 // login/status tab) cannot keep Neon compute awake around the clock.
-// Trade-off: database readiness can be up to 5 minutes stale.
-const DB_CHECK_CACHE_MS = 5 * 60_000;
+// 10 minutes exceeds Neon's ~5 minute suspend timeout, so compute can
+// actually suspend between polls. Trade-off: readiness up to 10 minutes stale.
+const DB_CHECK_CACHE_MS = 10 * 60_000;
 let dbCheckCache: { ok: boolean; latencyMs: number; at: number } | null = null;
 
 export function resetDbHealthCheckCache(): void {
