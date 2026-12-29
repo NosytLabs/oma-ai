@@ -5,6 +5,7 @@
 	* Live model count hydrates after mount to avoid SSR mismatch.
 	*/
 
+import NumberFlow from "@number-flow/react";
 import { Reveal } from "@/app/_components/home/reveal";
 import { loadRawModelEntries, MIN_INPUT_PRICE_LABEL } from "@/lib/models-data";
 import { useEffect, useState } from "react";
@@ -52,6 +53,16 @@ export function StatsStrip() {
 		return () => { alive = false; };
 	}, []);
 	const liveLoading = liveCount == null && !catalogSettled;
+	// NumberFlow (MIT, barvian/number-flow) only transitions on value
+	// change, so mount at 0 and roll to the live count on the next frame.
+	// It respects prefers-reduced-motion by default; the accessible value
+	// below always carries the final count, never the rolling digits.
+	const [displayCount, setDisplayCount] = useState(0);
+	useEffect(() => {
+		if (liveCount == null) return;
+		const id = requestAnimationFrame(() => setDisplayCount(liveCount));
+		return () => cancelAnimationFrame(id);
+	}, [liveCount]);
 	const stats = STATS.map((s) =>
 		s.live && liveCount != null
 			? { ...s, value: `${liveCount}`, hint: "enabled in the current catalog" }
@@ -88,10 +99,15 @@ export function StatsStrip() {
 							</p>
 							<p
 								aria-live="polite"
+								aria-label={stat.live && liveCount != null ? `${liveCount}` : undefined}
 								className="mt-2 font-geometric text-[1.875rem] font-medium leading-none tracking-tight tabular-nums text-text-bright sm:text-[2.125rem]"
 							>
 								{stat.live && liveLoading ? (
 									<span className="block h-[1.875rem] w-14 animate-pulse rounded bg-surface-elevated motion-reduce:animate-none sm:h-[2.125rem]" aria-hidden="true" />
+								) : stat.live && liveCount != null ? (
+									<span aria-hidden="true">
+										<NumberFlow value={displayCount} />
+									</span>
 								) : (
 									stat.value
 								)}
