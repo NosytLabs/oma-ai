@@ -372,6 +372,24 @@ const [created] = await db
 // Keep discovery readable during an outage, but never advertise new funding
 // while the operator's payment toggles cannot be checked.
 
+// Cache DB-derived settings for 10 minutes so banner/monitor polling
+// cannot keep Neon compute awake (suspend timeout is ~5 minutes).
+// Env-derived fields below are still computed fresh per request.
+const SITE_SETTINGS_CACHE_MS = 10 * 60_000;
+let siteSettingsCache: {
+	at: number;
+	value: {
+		paymentStatusAvailable: boolean;
+		maintenanceMode?: boolean;
+		cardPaymentsEnabled?: boolean;
+		cryptoPaymentsEnabled?: boolean;
+	};
+} | null = null;
+
+export function resetSiteSettingsCache(): void {
+	siteSettingsCache = null;
+}
+
 depositRoutes.get("/v1/site-settings", async (c) => {
 		c.header("Cache-Control", "no-store");
 		const envDefaults = {
@@ -385,8 +403,32 @@ depositRoutes.get("/v1/site-settings", async (c) => {
 						Boolean(config.CHAIN_RPC_URL) &&
 						Boolean(config.TREASURY_BASE_ADDRESS),
 		};
+		if (siteSettingsCache && Date.now() - siteSettingsCache.at < SITE_SETTINGS_CACHE_MS) {
+			const cached = siteSettingsCache.value;
+			return c.json({
+				paymentStatusAvailable: cached.paymentStatusAvailable,
+				maintenanceMode: cached.maintenanceMode ?? envDefaults.maintenanceMode,
+				cardPaymentsEnabled: cached.paymentStatusAvailable
+					? cached.cardPaymentsEnabled ?? envDefaults.cardPaymentsEnabled
+					: false,
+				cryptoPaymentsEnabled: cached.paymentStatusAvailable
+					? cached.cryptoPaymentsEnabled ?? envDefaults.cryptoPaymentsEnabled
+					: false,
+				usdcDepositConfigured: envDefaults.usdcDepositConfigured,
+				x402Configured: envDefaults.x402Configured,
+			});
+		}
 		try {
 			const [settings] = await db.select().from(siteSettings).limit(1);
+			siteSettingsCache = {
+				at: Date.now(),
+				value: {
+					paymentStatusAvailable: true,
+					maintenanceMode: settings?.maintenanceMode,
+					cardPaymentsEnabled: settings?.cardPaymentsEnabled,
+					cryptoPaymentsEnabled: settings?.cryptoPaymentsEnabled,
+				},
+			};
 			return c.json({
 				paymentStatusAvailable: true,
 				maintenanceMode: settings?.maintenanceMode ?? envDefaults.maintenanceMode,
