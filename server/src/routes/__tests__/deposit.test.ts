@@ -90,7 +90,7 @@ const mockChallenge = vi.hoisted(() => ({
 }));
 vi.mock("../../lib/deposit-challenge.js", () => mockChallenge);
 
-import { depositRoutes } from "../deposit/index.js";
+import { depositRoutes, resetSiteSettingsCache } from "../deposit/index.js";
 import { auditLog } from "../../middleware/audit.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -127,6 +127,7 @@ const validSignature = "0x" + "c3".repeat(65);
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	resetSiteSettingsCache();
 	(mockSelectReturns as any)._callCount = 0;
 	mockConfig.USDC_DEPOSIT_ADDRESS = "0x0000000000000000000000000000000000000001";
 	mockConfig.USDC_DEPOSIT_MIN_CENTS = 100;
