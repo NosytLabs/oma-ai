@@ -34,13 +34,27 @@ describe("service notices", () => {
 		fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 		available = true;
-		await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+		await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60_000); });
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 		available = false;
-		await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+		await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60_000); });
 		expect(screen.getByRole("status")).toBeInTheDocument();
 		available = true;
-		await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+		await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60_000); });
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("does not poll while the tab is hidden", async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi.fn(async () => Response.json({ maintenanceMode: false, paymentStatusAvailable: true }));
+		vi.stubGlobal("fetch", fetchMock);
+		await act(async () => { render(<MaintenanceBanner />); });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+		await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60_000); });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+		await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60_000); });
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });
