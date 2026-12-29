@@ -7,6 +7,32 @@ import { logger } from "../lib/logger.js";
 
 export const healthRoutes = new Hono<OmaEnv>();
 
+// Cache the database probe so frequent /ready polling (e.g. an open
+// login/status tab) cannot keep Neon compute awake around the clock.
+// Trade-off: database readiness can be up to 5 minutes stale.
+const DB_CHECK_CACHE_MS = 5 * 60_000;
+let dbCheckCache: { ok: boolean; latencyMs: number; at: number } | null = null;
+
+export function resetDbHealthCheckCache(): void {
+  dbCheckCache = null;
+}
+
+async function checkDatabase(): Promise<{ ok: boolean; latencyMs: number }> {
+  if (dbCheckCache && Date.now() - dbCheckCache.at < DB_CHECK_CACHE_MS) {
+    return dbCheckCache;
+  }
+  const start = Date.now();
+  try {
+    await db.execute(sql`select 1`);
+    dbCheckCache = { ok: true, latencyMs: Date.now() - start, at: Date.now() };
+  } catch (err) {
+    // Public responses omit driver details; the logger bounds DB diagnostics.
+    logger.error({ err }, "[health] database health check failed");
+    dbCheckCache = { ok: false, latencyMs: Date.now() - start, at: Date.now() };
+  }
+  return dbCheckCache;
+}
+
 healthRoutes.get("/health", async (c) => {
   // Public endpoint: no version/env fingerprinting (recon hardening).
   return c.json({
@@ -30,16 +56,14 @@ healthRoutes.get("/v1/health", (c) => {
 });
 
 healthRoutes.get("/health/db", async (c) => {
-  try {
-    await db.execute(sql`select 1`);
+  const dbCheck = await checkDatabase();
+  if (dbCheck.ok) {
     return c.json({ status: "ok", db: "reachable" });
-  } catch (err) {
-    logger.error({ err }, "[health] database health check failed");
-    return c.json(
-      { status: "error", db: "unreachable" },
-      503,
-    );
   }
+  return c.json(
+    { status: "error", db: "unreachable" },
+    503,
+  );
 });
 
 /**
@@ -61,23 +85,12 @@ healthRoutes.get("/ready", async (c) => {
     }
   > = {};
 
-  const dbStart = Date.now();
-  try {
-    await db.execute(sql`select 1`);
-    checks.database = {
-      ok: true,
-      status: "ok",
-      latencyMs: Date.now() - dbStart,
-    };
-  } catch (err) {
-    // Public responses omit driver details; the logger bounds DB diagnostics.
-    logger.error({ err }, "[health] database readiness check failed");
-    checks.database = {
-      ok: false,
-      status: "outage",
-      latencyMs: Date.now() - dbStart,
-    };
-  }
+  const dbCheck = await checkDatabase();
+  checks.database = {
+    ok: dbCheck.ok,
+    status: dbCheck.ok ? "ok" : "outage",
+    latencyMs: dbCheck.latencyMs,
+  };
 
   try {
     const redis = await redisHealthCheck();
