@@ -45,7 +45,7 @@ vi.mock("../../lib/logger.js", () => ({
 }));
 
 // Import after mocks so the route module binds to them
-import { depositRoutes } from "../deposit/index.js";
+import { depositRoutes, resetSiteSettingsCache } from "../deposit/index.js";
 
 describe("GET /v1/site-settings", () => {
 	const app = new Hono();
@@ -58,6 +58,7 @@ describe("GET /v1/site-settings", () => {
 		mockConfig.FACILITATOR_PRIVATE_KEY = "0x" + "1".repeat(64);
 		mockConfig.CHAIN_RPC_URL = "https://base.example.invalid";
 		mockConfig.TREASURY_BASE_ADDRESS = "0x1111111111111111111111111111111111111111";
+		resetSiteSettingsCache();
 	});
 
 	it("returns DB settings merged with env defaults when DB read succeeds", async () => {
@@ -78,6 +79,17 @@ describe("GET /v1/site-settings", () => {
 		// Env-derived (no DB column) — should reflect config
 		expect(body.usdcDepositConfigured).toBe(true);
 		expect(body.x402Configured).toBe(true);
+	});
+
+	it("reuses cached DB settings across polls", async () => {
+		mockDb.limit.mockResolvedValueOnce([
+			{ maintenanceMode: true, cardPaymentsEnabled: true, cryptoPaymentsEnabled: true },
+		]);
+		await app.request("/v1/site-settings");
+		const res = await app.request("/v1/site-settings");
+		expect(res.status).toBe(200);
+		expect(((await res.json()) as Record<string, unknown>).maintenanceMode).toBe(true);
+		expect(mockDb.limit).toHaveBeenCalledTimes(1);
 	});
 
 	it("returns env defaults when the DB row is empty", async () => {
