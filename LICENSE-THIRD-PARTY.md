@@ -13,6 +13,7 @@ Regenerate after installing dependencies with `pnpm licenses:generate`.
 | [@hono/node-server](https://www.npmjs.com/package/@hono/node-server) | 2.1.5 | MIT | server |
 | [@neon/config](https://www.npmjs.com/package/@neon/config) | 1.9.1 | Apache-2.0 | server |
 | [@neondatabase/serverless](https://www.npmjs.com/package/@neondatabase/serverless) | 1.2.0 | MIT | server |
+| [@number-flow/react](https://www.npmjs.com/package/@number-flow/react) | 0.6.2 | MIT | app |
 | [@opentelemetry/api](https://www.npmjs.com/package/@opentelemetry/api) | 1.9.1 | Apache-2.0 | server |
 | [@opentelemetry/auto-instrumentations-node](https://www.npmjs.com/package/@opentelemetry/auto-instrumentations-node) | 0.81.0 | Apache-2.0 | server |
 | [@opentelemetry/exporter-trace-otlp-http](https://www.npmjs.com/package/@opentelemetry/exporter-trace-otlp-http) | 0.223.0 | Apache-2.0 | server |
