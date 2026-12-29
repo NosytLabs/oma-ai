@@ -13,7 +13,7 @@ interface SiteSettingsPayload {
 /**
  * Site-wide maintenance banner.
  *
- * Polls /api/v1/site-settings every 60s and shows a dismissable banner
+ * Polls /api/v1/site-settings every 15 minutes (skipped while the tab is hidden, so a forgotten open tab cannot keep the database compute awake) and shows a dismissable banner
  * for scheduled maintenance or a confirmed account-service outage. Reads the same
  * endpoint the deposit page uses so the message comes from one place.
  *
@@ -47,7 +47,9 @@ export function MaintenanceBanner() {
 		}
 
 		void fetchOnce();
-		interval = setInterval(fetchOnce, 60_000);
+		interval = setInterval(() => {
+			if (document.visibilityState !== "hidden") void fetchOnce();
+		}, 15 * 60_000);
 		return () => {
 			cancelled = true;
 			if (interval) clearInterval(interval);

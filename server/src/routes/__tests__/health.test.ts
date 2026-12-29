@@ -6,13 +6,14 @@ vi.mock("../../db/client.js", () => ({ db: { execute: mocks.execute } }));
 vi.mock("../../lib/logger.js", () => ({ logger: { error: mocks.error } }));
 vi.mock("../../lib/redis-client.js", () => ({
   redisHealthCheck: mocks.redis,
+  redisConnectionState: () => ({ state: "connected" }),
 }));
 
-import { healthRoutes } from "../health.js";
+import { healthRoutes, resetDbHealthCheckCache } from "../health.js";
 
 const app = new Hono().route("/", healthRoutes);
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); resetDbHealthCheckCache(); });
 
 describe("public liveness probes", () => {
   it("/health returns the ok payload", async () => {
@@ -41,6 +42,18 @@ describe("dependency readiness", () => {
     const response = await app.request("/ready");
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ status: "not_ready", checks: { database: { ok: true }, redis: { ok: false, status: "degraded" } } });
+  });
+});
+
+describe("database probe caching", () => {
+  it("reuses the cached database check across /ready polls", async () => {
+    mocks.execute.mockResolvedValue([]);
+    mocks.redis.mockResolvedValue({ status: "ok", latency: 1 });
+    const first = await app.request("/ready");
+    const second = await app.request("/ready");
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledTimes(1);
   });
 });
 
