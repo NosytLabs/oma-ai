@@ -57,5 +57,11 @@
   },
   "devDependencies": {
     "knip": "^6.46.1"
+  },
+  "dependencies": {
+    "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/propagator-jaeger": "^2.12.0",
+    "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@opentelemetry/sdk-trace-node": "^2.12.0"
   }
 }
