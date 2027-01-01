@@ -6,6 +6,14 @@ import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { api, type BalanceResponse } from "@/lib/api";
 import { isAuthError } from "@/lib/api/client";
+import {
+	type BalanceMachineState,
+	balanceIsLow,
+	balanceLoading,
+	balanceStateLabel,
+	balanceValue,
+	deriveBalanceState,
+} from "@/lib/balance-state";
 
 /**
 	* Live credit balance for the playground. Polls `/v1/balance` every 120 s via
@@ -18,8 +26,12 @@ import { isAuthError } from "@/lib/api/client";
 	* silently disappeared which looked like a billing bug.
 	*/
 export function useBalance({ enabled = true }: { enabled?: boolean } = {}): {
+	state: BalanceMachineState;
+	stateLabel: string;
 	balance: BalanceResponse | null;
 	loading: boolean;
+	/** True only when a known balance is below $1. */
+	isLow: boolean;
 	error?: Error | null;
 	refresh: () => Promise<void>;
 } {
@@ -57,18 +69,30 @@ export function useBalance({ enabled = true }: { enabled?: boolean } = {}): {
 		if (canLoadBalance && query.isSuccess) shownRef.current = false;
 	}, [canLoadBalance, query.isSuccess]);
 
-	const balance: BalanceResponse | null = canLoadBalance
-		? (query.data ?? null)
-		: null;
-	const loading = canLoadBalance
-		? query.isLoading || (query.isFetching && !query.data)
-		: false;
+	const state = deriveBalanceState({
+		canLoad: canLoadBalance,
+		isLoading: query.isLoading,
+		isFetching: query.isFetching,
+		data: query.data ?? null,
+		error: query.error,
+	});
+	const balance = balanceValue(state);
+	const loading = balanceLoading(state);
+	const isLow = balanceIsLow(state, 1);
 	const refresh = async () => {
 		if (!canLoadBalance) return;
 		await query.refetch();
 	};
 
-	return { balance, loading, refresh, error: query.error };
+	return {
+		state,
+		stateLabel: balanceStateLabel(state),
+		balance,
+		loading,
+		isLow,
+		refresh,
+		error: query.error,
+	};
 }
 
 /** Convert a BalanceResponse (cents string) to a numeric dollar value. */

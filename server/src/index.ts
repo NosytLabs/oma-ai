@@ -52,6 +52,12 @@ import { db } from "./db/client.js";
 import { siteSettings, depositRecoveryState } from "./db/schema.js";
 import { expireStalePendingDeposits, runRecoveryIteration } from "./lib/deposit-recovery.js";
 import { getPublicClient } from "./lib/rpc-client.js";
+import {
+	isMaintenanceExemptPath,
+	maintenanceStateAfterReadFailure,
+	parseMaintenanceState,
+	shouldBlockForMaintenance,
+} from "./lib/maintenance-state.js";
 
 // Fail-fast admin address validation. Runs at startup, not at module
 // import, so test imports of the auth middleware don't exit the process.
@@ -284,38 +290,30 @@ app.use("*", metricsMiddleware);
 // Global Maintenance Mode Check
 app.use("*", async (c, next) => {
 		const path = c.req.path;
-		// Bypass maintenance mode for essential system & admin endpoints
-		if (
-				path.startsWith("/api/auth/") ||
-				path === "/v1/site-settings" ||
-				path.startsWith("/v1/admin") ||
-				path === "/health" ||
-				path === "/v1/health" ||
-				path === "/live" ||
-				path === "/version" ||
-				path === "/health/db" ||
-				path === "/ready" ||
-				path === "/v1/metrics" ||
-				path.startsWith("/.well-known")
-		) {
-				return await next();
+		// Bypass maintenance mode for essential system & admin endpoints.
+		if (isMaintenanceExemptPath(path)) {
+			return await next();
 		}
 
+		let state;
 		try {
-				const [settings] = await db.select({ maintenanceMode: siteSettings.maintenanceMode }).from(siteSettings).limit(1);
-				if (settings?.maintenanceMode) {
-						return c.json(
-								{
-										error: {
-												message: "OMA-AI is currently undergoing scheduled maintenance. Please try again later.",
-												type: "service_unavailable",
-										},
-								},
-								503,
-						);
-				}
+			const [settings] = await db.select({ maintenanceMode: siteSettings.maintenanceMode }).from(siteSettings).limit(1);
+			state = parseMaintenanceState(settings);
 		} catch (err) {
-				logger.error({ err }, "[maintenance] failed to check site settings");
+			logger.error({ err }, "[maintenance] failed to check site settings");
+			state = maintenanceStateAfterReadFailure();
+		}
+
+		if (shouldBlockForMaintenance(state)) {
+			return c.json(
+				{
+					error: {
+						message: "OMA-AI is currently undergoing scheduled maintenance. Please try again later.",
+						type: "service_unavailable",
+					},
+				},
+				503,
+			);
 		}
 
 		await next();

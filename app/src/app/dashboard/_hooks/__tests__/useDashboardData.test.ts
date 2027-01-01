@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, BackendUnavailableError, type UsageSummary } from "@/lib/api";
 import { useBalance } from "@/components/chat/useBalance";
+import { BALANCE_STATE } from "@/lib/balance-state";
 import { useDashboardData } from "../useDashboardData";
 
 vi.mock("@/lib/api", () => ({
@@ -30,7 +31,7 @@ function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: 
 }
 beforeEach(() => {
 	vi.resetAllMocks();
-	vi.mocked(useBalance).mockReturnValue({ balance: null, loading: false, refresh: async () => {} });
+	vi.mocked(useBalance).mockReturnValue({ state: { kind: BALANCE_STATE.NotApplicable }, stateLabel: "No balance", balance: null, loading: false, isLow: false, refresh: async () => {} });
 	vi.mocked(api.auth.listKeys).mockResolvedValue({ keys: [] });
 	vi.mocked(api.usage.summary).mockResolvedValue(summary);
 	vi.mocked(api.usage.get).mockResolvedValue({ records: [], count: 0, nextCursor: null, totalCount: 2500 });
@@ -78,7 +79,7 @@ describe("useDashboardData", () => {
 		expect(result.current.summary).toBeNull();
 	});
 	it("surfaces a failed balance instead of claiming that the account has zero credits", async () => {
-		vi.mocked(useBalance).mockReturnValue({ balance: null, loading: false, refresh: async () => {}, error: new BackendUnavailableError() });
+		vi.mocked(useBalance).mockReturnValue({ state: { kind: BALANCE_STATE.Error, error: new BackendUnavailableError() }, stateLabel: "Balance unavailable", balance: null, loading: false, isLow: false, refresh: async () => {}, error: new BackendUnavailableError() });
 		const { result } = renderHook(() => useDashboardData({ isAuthenticated: true, userId: "a" }), { wrapper: wrapper() });
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		expect(result.current.backendUnavailable).toBe(true);

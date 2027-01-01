@@ -53,6 +53,16 @@ export const USAGE_STATUSES: readonly UsageStatus[] = [
 	USAGE_STATUS.Aborted,
 ];
 
+/**
+ * Statuses that mean "this usage row is already billed or sponsored and a
+ * retry with the same idempotency key must not charge again." Kept next to
+ * the vocabulary so the idempotency SQL and its tests read one list.
+ */
+export const BILLED_USAGE_STATUSES: readonly UsageStatus[] = [
+	USAGE_STATUS.Completed,
+	USAGE_STATUS.FreeTier,
+];
+
 /** Every status is terminal: usage rows are written once and never transition. */
 export function isTerminalUsageStatus(status: UsageStatus): boolean {
 	return USAGE_STATUSES.includes(status);

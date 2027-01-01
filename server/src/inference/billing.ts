@@ -15,7 +15,9 @@ import {
 	INFERENCE_PHASE,
 	type InferencePhase,
 	toStoredUsageStatus,
+	USAGE_STATUS,
 } from "../lib/usage-status.js";
+import { RESERVATION_STATE } from "../lib/credit-reservation-state.js";
 
 export type UsageProvider = "venice" | "litellm" | "tinyfish" | "surplus" | "oma-ai";
 
@@ -211,8 +213,11 @@ export async function recordUsage(args: RecordUsageArgs): Promise<void> {
 
 						if (args.reservation) {
 							reservationRejected = !await settleInferenceReservation(tx, userId, requestId, userCostCents, shouldCharge);
-							if (reservationRejected) await tx.update(usageRecords).set({ status: "error", totalCents: "0", markupCents: appliedPricing.costKnown === false ? "0" : (-upstreamCostCents).toFixed(8) }).where(eq(usageRecords.requestId, requestId));
-							await recordFinancialOutcome(tx, { ...financialOutcome, chargedCents: shouldCharge && !reservationRejected ? userCostCents : 0, state: shouldCharge && !reservationRejected ? "settled" : "reconciliation" });
+							if (reservationRejected) await tx.update(usageRecords).set({ status: USAGE_STATUS.Error, totalCents: "0", markupCents: appliedPricing.costKnown === false ? "0" : (-upstreamCostCents).toFixed(8) }).where(eq(usageRecords.requestId, requestId));
+							const receiptState = shouldCharge && !reservationRejected
+								? RESERVATION_STATE.Settled
+								: RESERVATION_STATE.Reconciliation;
+							await recordFinancialOutcome(tx, { ...financialOutcome, chargedCents: shouldCharge && !reservationRejected ? userCostCents : 0, state: receiptState });
 						} else if (shouldCharge) {
 							const deducted = await deductCreditsIfSufficient(
 								userId,
@@ -278,7 +283,7 @@ export async function recordUsage(args: RecordUsageArgs): Promise<void> {
 							} catch (err) {
 								logger.error({ err, requestId }, "[proxy] usage record failed");
 								if (args.reservation) {
-									await recordFinancialOutcome(db as never, { ...financialOutcome, chargedCents: 0, state: "reconciliation" }).catch(failure => logger.error({ err: failure, requestId }, "[billing] detached receipt requires reconciliation"));
+									await recordFinancialOutcome(db as never, { ...financialOutcome, chargedCents: 0, state: RESERVATION_STATE.Reconciliation }).catch(failure => logger.error({ err: failure, requestId }, "[billing] detached receipt requires reconciliation"));
 									throw err;
 								}
 							}

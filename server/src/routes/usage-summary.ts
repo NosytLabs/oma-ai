@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { OmaEnv } from "../types.js";
 import { db } from "../db/client.js";
 import { sessionOrBearerAuth } from "../auth/middleware.js";
+import { USAGE_STATUS } from "../lib/usage-status.js";
 
 export const usageSummaryRoutes = new Hono<OmaEnv>();
 const querySchema = z.object({
@@ -32,9 +33,9 @@ usageSummaryRoutes.get("/v1/usage/summary", sessionOrBearerAuth, async (c) => {
 		), selected AS (
 			SELECT * FROM account_usage ${from ? sql`WHERE created_at >= ${from}` : sql``}
 		), totals AS (
-			SELECT count(*)::int AS requests, count(*) FILTER (WHERE status = 'error')::int AS errors,
-				count(*) FILTER (WHERE status = 'aborted')::int AS aborted,
-				count(*) FILTER (WHERE status = 'free_tier')::int AS free_requests,
+			SELECT count(*)::int AS requests, count(*) FILTER (WHERE status = ${USAGE_STATUS.Error})::int AS errors,
+				count(*) FILTER (WHERE status = ${USAGE_STATUS.Aborted})::int AS aborted,
+				count(*) FILTER (WHERE status = ${USAGE_STATUS.FreeTier})::int AS free_requests,
 				count(DISTINCT model)::int AS active_models,
 				coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
 				coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
@@ -42,9 +43,9 @@ usageSummaryRoutes.get("/v1/usage/summary", sessionOrBearerAuth, async (c) => {
 				avg(latency_ms) FILTER (WHERE latency_ms >= 0) AS avg_latency_ms
 			FROM selected
 		), last24 AS (
-			SELECT count(*)::int AS requests, count(*) FILTER (WHERE status = 'error')::int AS errors,
-				count(*) FILTER (WHERE status = 'aborted')::int AS aborted,
-				count(*) FILTER (WHERE status = 'free_tier')::int AS free_requests,
+			SELECT count(*)::int AS requests, count(*) FILTER (WHERE status = ${USAGE_STATUS.Error})::int AS errors,
+				count(*) FILTER (WHERE status = ${USAGE_STATUS.Aborted})::int AS aborted,
+				count(*) FILTER (WHERE status = ${USAGE_STATUS.FreeTier})::int AS free_requests,
 				count(DISTINCT model)::int AS active_models,
 				coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
 				coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
