@@ -25,6 +25,8 @@ runtime transitions: check its callers and the database predicates too.
 | Settlement recovery queue | pending retry → recovered/deleted or abandoned after 12 attempts | `server/src/lib/settlement-dlq-state.ts`. Attempts, next retry time and last error encode the state. Abandoned evidence stays available for operator reconciliation. |
 | Redis connection | disconnected → ready or error/backoff → retry | `server/src/lib/redis-connection-state.ts`. Readiness, reason, failed attempts and retry delay must agree; missing shared storage is not healthy production readiness. |
 | Chain receipt observation | unknown/pending → successful or reverted observation | `server/src/x402/receipt-status.ts`. Only explicit success passes receipt validation. Receipt success alone does not imply local credit settlement completed. |
+| Balance card | not-applicable / hydrating / ready / error | `app/src/lib/balance-state.ts` + `useBalance.ts`. `balance` and `loading` stay as derived views for existing consumers; `error` means unknown, not zero (the "$0.00 flash" divergence fix). |
+| Site maintenance gate | open / maintenance / unknown | `server/src/lib/maintenance-state.ts`. A settings read failure maps to unknown and the policy is fail-open; exempt paths (auth, admin, health, metrics, well-known) are centralized. |
 
 This is a maintained map of the lifecycle boundaries above, not a proof that every
 possible application state has been modeled. Usage statuses, model metadata and
