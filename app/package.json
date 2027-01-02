@@ -18,7 +18,7 @@
     "@number-flow/react": "0.6.2",
     "@openuidev/react-lang": "1.3.0",
     "@tanstack/react-query": "^5.108.4",
-    "better-auth": "1.7.30",
+    "better-auth": "1.7.32",
     "border-beam": "^1.4.1",
     "clsx": "^2.1.1",
     "cuelume": "^0.2.10",
